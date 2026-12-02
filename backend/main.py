@@ -1,7 +1,9 @@
 from models import create_applicants_table
+from availability import create_availability_table
 from models import create_city_preferences_table
 from preferences import router as preferences_router
 from fastapi import FastAPI
+from availability import router as availability_router
 from auth import router as auth_router
 from database import get_db_connection
 
@@ -11,9 +13,11 @@ app = FastAPI(
     version="1.0.0"
 )
 app.include_router(auth_router)
+app.include_router(availability_router)
 app.include_router(preferences_router)
 create_applicants_table()
 create_city_preferences_table()
+create_availability_table()
 
 @app.get("/")
 def home():
