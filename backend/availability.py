@@ -47,8 +47,7 @@ class AvailabilityInput(BaseModel):
     is_available: bool
 
 
-@router.post("/test-availability")
-def test_availability(data: AvailabilityInput):
+def process_availability(data: AvailabilityInput):
 
     connection = get_db_connection()
     cursor = connection.cursor()
@@ -176,7 +175,7 @@ def test_availability(data: AvailabilityInput):
 
         connection.commit()
 
-        # STEP 7: Send email notifications
+        # STEP 7: Send notifications
 
         notification_counts = {
             "attempted": 0,
@@ -202,8 +201,7 @@ def test_availability(data: AvailabilityInput):
                 body = f"""
 Hello,
 
-An appointment availability change has been detected
-for your visa preferences.
+An appointment availability change has been detected.
 
 Destination: {data.destination_country}
 Visa type: {data.visa_type}
@@ -212,13 +210,11 @@ Your city preference: {city_priority}
 
 Detected at: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
 
-Please visit the official visa appointment provider
+Please visit the official appointment provider
 to verify the current availability.
 
-IMPORTANT:
-Availability can change quickly. This notification
-does not guarantee that an appointment slot is still
-available when you visit the provider.
+Availability is not guaranteed to remain available
+when you visit the provider.
 
 Regards,
 Pakistan Visa Monitor
@@ -237,8 +233,6 @@ Pakistan Visa Monitor
                 else:
                     notification_counts["failed"] += 1
 
-        # STEP 8: Return response
-
         return {
             "message": "Availability checked successfully",
             "city": data.appointment_city,
@@ -251,13 +245,21 @@ Pakistan Visa Monitor
     except Exception as error:
 
         connection.rollback()
+        raise error
 
+    finally:
+        cursor.close()
+        connection.close()
+
+
+@router.post("/test-availability")
+def test_availability(data: AvailabilityInput):
+
+    try:
+        return process_availability(data)
+
+    except Exception as error:
         raise HTTPException(
             status_code=500,
             detail=str(error)
         )
-
-    finally:
-
-        cursor.close()
-        connection.close()
