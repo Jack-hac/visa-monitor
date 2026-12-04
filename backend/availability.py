@@ -5,6 +5,7 @@ from database import get_db_connection
 from fastapi import APIRouter, HTTPException
 from email_service import send_email
 from datetime import datetime
+from dashboard_service import record_activity
 
 
 def create_availability_table():
@@ -217,7 +218,7 @@ Availability is not guaranteed to remain available
 when you visit the provider.
 
 Regards,
-Pakistan Visa Monitor
+ Visa Monitor
 """
 
                 notification_counts["attempted"] += 1
@@ -232,7 +233,35 @@ Pakistan Visa Monitor
                     notification_counts["sent"] += 1
                 else:
                     notification_counts["failed"] += 1
+        # STEP 8: Record dashboard activity safely
 
+        availability_status = (
+            "Available" if data.is_available else "Not available"
+        )
+
+        event_description = (
+            f"{data.destination_country} {data.visa_type} appointment "
+            f"in {data.appointment_city}: {availability_status}"
+        )
+
+        if newly_available:
+            event_description += " — Newly available"
+
+        try:
+            record_activity(
+                event_type="availability_check",
+                description=event_description,
+                destination_country=data.destination_country,
+                visa_type=data.visa_type,
+                appointment_city=data.appointment_city,
+                applicant_count=matching_counts["total_matches"],
+                emails_attempted=notification_counts["attempted"],
+                emails_sent=notification_counts["sent"],
+                emails_failed=notification_counts["failed"]
+            )
+
+        except Exception as activity_error:
+            print("Dashboard activity recording failed:", activity_error)
         return {
             "message": "Availability checked successfully",
             "city": data.appointment_city,

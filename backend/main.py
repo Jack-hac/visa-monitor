@@ -1,8 +1,9 @@
 
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-
+from dashboard_service import get_dashboard_stats, get_recent_activity
 from models import create_applicants_table
+from models import create_monitoring_activity_table
 from models import create_city_preferences_table
 
 from availability import create_availability_table
@@ -21,6 +22,8 @@ from scheduler import (
     resume_scheduler,
     stop_scheduler,
     get_monitoring_status,
+    mark_connection_expired,
+    restore_connection
 )
 
 
@@ -31,6 +34,7 @@ from scheduler import (
 create_applicants_table()
 create_city_preferences_table()
 create_availability_table()
+create_monitoring_activity_table()
 
 
 # ==========================================
@@ -40,13 +44,13 @@ create_availability_table()
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
-    print("Starting Pakistan Visa Monitor...")
+    print("Starting  Visa Monitor...")
 
     initialize_scheduler()
 
     yield
 
-    print("Stopping Pakistan Visa Monitor...")
+    print("Stopping  Visa Monitor...")
 
     shutdown_scheduler()
 
@@ -56,7 +60,7 @@ async def lifespan(app: FastAPI):
 # ==========================================
 
 app = FastAPI(
-    title="Pakistan Visa Monitoring System",
+    title=" Visa Monitoring System",
     description="Visa appointment availability and notification platform",
     version="1.0.0",
     lifespan=lifespan
@@ -80,7 +84,7 @@ app.include_router(preferences_router)
 def home():
 
     return {
-        "message": "Pakistan Visa Monitoring System is running",
+        "message": " Visa Monitoring System is running",
         "supported_destinations": ["Spain", "Greece"],
         "visa_category": "Tourist / Visit"
     }
@@ -185,3 +189,44 @@ def stop_monitoring():
 def monitoring_status():
 
     return get_monitoring_status()
+# ==========================================
+# DASHBOARD STATISTICS
+# ==========================================
+
+@app.get("/dashboard/stats")
+def dashboard_stats():
+    return get_dashboard_stats()
+
+
+# ==========================================
+# RECENT ACTIVITY
+# ==========================================
+
+@app.get("/dashboard/activity")
+def dashboard_activity():
+    return get_recent_activity(limit=30)
+# ==========================================
+# TEST CONNECTION EXPIRY
+# ==========================================
+
+@app.post("/monitor/test-expire")
+def test_connection_expiry():
+
+    mark_connection_expired(
+        reason="Simulated connection expiry for testing."
+    )
+
+    return {
+        "message": "Connection expiry simulated successfully.",
+        "state": get_monitoring_status()["state"]
+    }
+
+
+# ==========================================
+# TEST CONNECTION RESTORATION
+# ==========================================
+
+@app.post("/monitor/test-restore")
+def test_connection_restoration():
+
+    return restore_connection()

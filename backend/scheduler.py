@@ -2,6 +2,7 @@
 from apscheduler.schedulers.background import BackgroundScheduler
 from datetime import datetime
 from threading import Lock
+from dashboard_service import record_activity
 
 from availability import AvailabilityInput, process_availability
 
@@ -23,7 +24,14 @@ monitoring_status = {
 }
 
 check_lock = Lock()
-
+def log_monitoring_activity(event_type, description):
+    try:
+        record_activity(
+            event_type=event_type,
+            description=description
+        )
+    except Exception as error:
+        print("Dashboard activity recording failed:", error)
 
 # ==========================================
 # INITIALIZE SCHEDULER
@@ -136,7 +144,10 @@ def start_scheduler():
         scheduler.resume_job("visa_availability_check")
 
     monitoring_status["state"] = "running"
-
+    log_monitoring_activity(
+    event_type="monitor_started",
+    description="Visa monitoring started successfully."
+)
     print("Availability monitoring started.")
 
     return {
@@ -156,7 +167,10 @@ def pause_scheduler():
         scheduler.pause_job("visa_availability_check")
 
         monitoring_status["state"] = "paused"
-
+        log_monitoring_activity(
+    event_type="monitor_paused",
+    description="Visa monitoring paused."
+)
         print("Availability monitoring paused.")
 
         return {
@@ -200,7 +214,10 @@ def resume_scheduler():
         scheduler.resume_job("visa_availability_check")
 
     monitoring_status["state"] = "running"
-
+    log_monitoring_activity(
+    event_type="monitor_resumed",
+    description="Visa monitoring resumed successfully."
+)
     print("Availability monitoring resumed.")
 
     return {
@@ -221,6 +238,10 @@ def stop_scheduler():
             scheduler.remove_job("visa_availability_check")
 
     monitoring_status["state"] = "stopped"
+    log_monitoring_activity(
+    event_type="monitor_stopped",
+    description="Visa monitoring stopped."
+)
     monitoring_status["state_before_expiry"] = "stopped"
     monitoring_status["last_error"] = None
     monitoring_status["connection_expired_at"] = None
@@ -259,9 +280,13 @@ def mark_connection_expired(reason="Provider connection expired."):
         datetime.now().isoformat()
     )
 
+    log_monitoring_activity(
+        event_type="connection_expired",
+        description=f"Provider connection expired: {reason}"
+    )
+
     print("WARNING: Provider connection expired.")
     print("Monitoring has been paused.")
-
 
 # ==========================================
 # CONNECTION RESTORED
@@ -290,6 +315,10 @@ def restore_connection():
     monitoring_status["connection_expired_at"] = None
 
     monitoring_status["state_before_expiry"] = "stopped"
+    log_monitoring_activity(
+    event_type="connection_restored",
+    description=f"Provider connection restored. Monitoring state: {restored_state}."
+)
 
     print("Connection restored.")
     print("Monitoring state:", restored_state)

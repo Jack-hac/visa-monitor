@@ -13,7 +13,7 @@ success = send_email(
     body="""
 Hello!
 
-Your Pakistan Visa Monitor email notification
+Your  Visa Monitor email notification
 system is working successfully.
 
 This is a test email.

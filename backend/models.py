@@ -60,3 +60,35 @@ def create_city_preferences_table():
     connection.close()
 
     print("City preferences table created successfully!")
+
+def create_monitoring_activity_table():
+    connection = get_db_connection()
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("""
+            CREATE TABLE IF NOT EXISTS monitoring_activity (
+                activity_id SERIAL PRIMARY KEY,
+                event_type VARCHAR(50) NOT NULL,
+                description TEXT NOT NULL,
+                destination_country VARCHAR(30),
+                visa_type VARCHAR(30),
+                appointment_city VARCHAR(100),
+                applicant_count INTEGER DEFAULT 0,
+                emails_attempted INTEGER DEFAULT 0,
+                emails_sent INTEGER DEFAULT 0,
+                emails_failed INTEGER DEFAULT 0,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            );
+        """)
+
+        connection.commit()
+        print("Monitoring activity table created successfully!")
+
+    except Exception:
+        connection.rollback()
+        raise
+
+    finally:
+        cursor.close()
+        connection.close()
